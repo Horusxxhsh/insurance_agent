@@ -1,0 +1,7 @@
+﻿product_id:ID(Product-ID),name,product_type,coverage_period,annual_premium:float,summary,:LABEL
+PROD001,安心百万医疗2025,百万医疗,1年,980.0,住院报销最高300万,InsuranceProduct
+PROD002,守护重疾尊享版,重疾险,20年,5200.0,覆盖120种重疾,InsuranceProduct
+PROD003,定期寿险家庭版,寿险,30年,2600.0,高性价比家庭保障,InsuranceProduct
+PROD004,综合意外无忧版,意外险,1年,299.0,含意外医疗和住院津贴,InsuranceProduct
+PROD005,家用汽车商业险2025,车险,1年,4200.0,含车损三者和驾乘险,InsuranceProduct
+PROD006,金享年金2025,年金险,15年,12000.0,用于养老储备,InsuranceProduct

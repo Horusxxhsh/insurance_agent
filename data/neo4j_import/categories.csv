@@ -1,0 +1,7 @@
+﻿category_id:ID(Category-ID),name,description,:LABEL
+CAT001,医疗险,覆盖住院、门诊和重大疾病医疗费用,InsuranceCategory
+CAT002,重疾险,确诊约定重大疾病后给付保险金,InsuranceCategory
+CAT003,寿险,以身故或全残为给付条件,InsuranceCategory
+CAT004,意外险,覆盖意外伤害和意外医疗,InsuranceCategory
+CAT005,车险,覆盖交强险、商业车险等场景,InsuranceCategory
+CAT006,年金险,用于养老和长期资金规划,InsuranceCategory

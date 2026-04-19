@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>保险客服 Agent</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #f5f7fb;
+        --card: #ffffff;
+        --primary: #2563eb;
+        --border: #dbe3f0;
+        --text: #1f2937;
+        --muted: #6b7280;
+        --user: #dbeafe;
+        --bot: #eef2ff;
+        --error: #b91c1c;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+        background: var(--bg);
+        color: var(--text);
+      }
+      .container {
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 24px;
+      }
+      .header {
+        margin-bottom: 16px;
+      }
+      .header h1 {
+        margin: 0 0 8px;
+        font-size: 28px;
+      }
+      .header p {
+        margin: 0;
+        color: var(--muted);
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: 320px 1fr;
+        gap: 16px;
+      }
+      .panel, .chat-panel {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+      }
+      .panel {
+        padding: 16px;
+      }
+      .panel h2, .chat-panel h2 {
+        margin: 0 0 12px;
+        font-size: 18px;
+      }
+      .field {
+        margin-bottom: 12px;
+      }
+      .field label {
+        display: block;
+        margin-bottom: 6px;
+        font-size: 14px;
+        color: var(--muted);
+      }
+      .field input, .field textarea, .field select {
+        width: 100%;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 10px 12px;
+        font: inherit;
+        background: #fff;
+      }
+      .field textarea {
+        min-height: 84px;
+        resize: vertical;
+      }
+      .tips {
+        margin-top: 12px;
+        font-size: 13px;
+        color: var(--muted);
+        line-height: 1.6;
+      }
+      .chat-panel {
+        display: flex;
+        flex-direction: column;
+        min-height: 75vh;
+      }
+      .chat-header {
+        padding: 16px 16px 8px;
+        border-bottom: 1px solid var(--border);
+      }
+      .messages {
+        flex: 1;
+        padding: 16px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .message {
+        max-width: 85%;
+        padding: 12px 14px;
+        border-radius: 14px;
+        line-height: 1.6;
+        white-space: pre-wrap;
+      }
+      .message.user {
+        align-self: flex-end;
+        background: var(--user);
+      }
+      .message.bot {
+        align-self: flex-start;
+        background: var(--bot);
+      }
+      .meta {
+        margin-top: 8px;
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .composer {
+        border-top: 1px solid var(--border);
+        padding: 16px;
+      }
+      .composer textarea {
+        width: 100%;
+        min-height: 92px;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 12px;
+        font: inherit;
+        resize: vertical;
+      }
+      .composer-actions {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        justify-content: space-between;
+        margin-top: 12px;
+        flex-wrap: wrap;
+      }
+      .actions-left {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      button {
+        border: none;
+        border-radius: 10px;
+        background: var(--primary);
+        color: #fff;
+        padding: 10px 16px;
+        font: inherit;
+        cursor: pointer;
+      }
+      button.secondary {
+        background: #475569;
+      }
+      button:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+      .status {
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .error {
+        color: var(--error);
+      }
+      @media (max-width: 900px) {
+        .layout {
+          grid-template-columns: 1fr;
+        }
+        .chat-panel {
+          min-height: 65vh;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="header">
+        <h1>保险客服 Agent</h1>
+        <p>支持普通问答、结构化查询、知识库检索、文件问答和图片问答。</p>
+      </div>
+      <div class="layout">
+        <aside class="panel">
+          <h2>会话设置</h2>
+          <div class="field">
+            <label for="sessionId">会话 ID</label>
+            <input id="sessionId" />
+          </div>
+          <div class="field">
+            <label for="customerId">客户 ID</label>
+            <input id="customerId" placeholder="如 CUST001" />
+          </div>
+          <div class="field">
+            <label for="policyId">保单 ID</label>
+            <input id="policyId" placeholder="如 POL001" />
+          </div>
+          <div class="field">
+            <label for="extraMetadata">扩展 metadata(JSON，可选)</label>
+            <textarea id="extraMetadata" placeholder='例如 {"city":"上海"}'></textarea>
+          </div>
+          <div class="tips">
+            - 结构化问题建议填写 `customer_id`、`policy_id`。<br />
+            - 上传文件走 `/chat/upload`。<br />
+            - 页面刷新后保留当前会话 ID，方便配合 checkpoint。
+          </div>
+        </aside>
+
+        <section class="chat-panel">
+          <div class="chat-header">
+            <h2>对话窗口</h2>
+          </div>
+          <div id="messages" class="messages"></div>
+          <div class="composer">
+            <textarea id="query" placeholder="请输入你的问题，例如：我的账户余额够不够支付下个月的保险费？"></textarea>
+            <div class="composer-actions">
+              <div class="actions-left">
+                <input id="fileInput" type="file" />
+                <button id="sendBtn">发送</button>
+                <button id="clearBtn" class="secondary" type="button">清空对话</button>
+              </div>
+              <div id="status" class="status">服务地址：`/chat`</div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <script>
+      const sessionIdInput = document.getElementById("sessionId");
+      const customerIdInput = document.getElementById("customerId");
+      const policyIdInput = document.getElementById("policyId");
+      const extraMetadataInput = document.getElementById("extraMetadata");
+      const queryInput = document.getElementById("query");
+      const fileInput = document.getElementById("fileInput");
+      const sendBtn = document.getElementById("sendBtn");
+      const clearBtn = document.getElementById("clearBtn");
+      const messagesEl = document.getElementById("messages");
+      const statusEl = document.getElementById("status");
+
+      const savedSessionId = localStorage.getItem("insurance-agent-session-id");
+      sessionIdInput.value = savedSessionId || `session-${Date.now()}`;
+
+      sessionIdInput.addEventListener("change", () => {
+        localStorage.setItem("insurance-agent-session-id", sessionIdInput.value.trim());
+      });
+
+      const history = [];
+
+      function appendMessage(role, text, meta = "") {
+        const wrapper = document.createElement("div");
+        wrapper.className = `message ${role}`;
+        wrapper.textContent = text;
+        if (meta) {
+          const metaEl = document.createElement("div");
+          metaEl.className = "meta";
+          metaEl.textContent = meta;
+          wrapper.appendChild(metaEl);
+        }
+        messagesEl.appendChild(wrapper);
+        messagesEl.scrollTop = messagesEl.scrollHeight;
+      }
+
+      function setStatus(text, isError = false) {
+        statusEl.textContent = text;
+        statusEl.className = isError ? "status error" : "status";
+      }
+
+      function buildMetadata() {
+        const metadata = {};
+        if (customerIdInput.value.trim()) metadata.customer_id = customerIdInput.value.trim();
+        if (policyIdInput.value.trim()) metadata.policy_id = policyIdInput.value.trim();
+        if (extraMetadataInput.value.trim()) {
+          Object.assign(metadata, JSON.parse(extraMetadataInput.value.trim()));
+        }
+        return metadata;
+      }
+
+      async function sendMessage() {
+        const query = queryInput.value.trim();
+        const sessionId = sessionIdInput.value.trim();
+        if (!query) return;
+        if (!sessionId) {
+          setStatus("请先填写会话 ID", true);
+          return;
+        }
+
+        sendBtn.disabled = true;
+        setStatus("请求处理中...");
+        appendMessage("user", query);
+
+        try {
+          const metadata = buildMetadata();
+          let response;
+          const file = fileInput.files[0];
+
+          if (file) {
+            const formData = new FormData();
+            formData.append("query", query);
+            formData.append("session_id", sessionId);
+            if (file.type.startsWith("image/")) {
+              formData.append("image", file);
+            } else {
+              formData.append("file", file);
+            }
+            response = await fetch("/chat/upload", { method: "POST", body: formData });
+          } else {
+            response = await fetch("/chat", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                session_id: sessionId,
+                query,
+                history,
+                metadata,
+                file_path: null,
+                image_path: null
+              })
+            });
+          }
+
+          const data = await response.json();
+          if (!response.ok) {
+            throw new Error(data.detail || JSON.stringify(data));
+          }
+
+          const meta = `intent=${data.intent || "unknown"}${data.error ? ` | error=${data.error}` : ""}`;
+          appendMessage("bot", data.answer || "未返回答案", meta);
+          history.push({ role: "user", content: query });
+          history.push({ role: "assistant", content: data.answer || "" });
+          queryInput.value = "";
+          fileInput.value = "";
+          setStatus("请求完成");
+        } catch (error) {
+          appendMessage("bot", `请求失败：${error.message}`, "error");
+          setStatus(`请求失败：${error.message}`, true);
+        } finally {
+          sendBtn.disabled = false;
+        }
+      }
+
+      sendBtn.addEventListener("click", sendMessage);
+      clearBtn.addEventListener("click", () => {
+        messagesEl.innerHTML = "";
+        history.length = 0;
+        setStatus("对话已清空");
+      });
+      queryInput.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" && !event.shiftKey) {
+          event.preventDefault();
+          sendMessage();
+        }
+      });
+
+      appendMessage("bot", "你好，我是保险客服 Agent。你可以直接提问，也可以上传文件或图片。");
+    </script>
+  </body>
+</html>
