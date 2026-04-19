@@ -4,6 +4,7 @@ import re
 from typing import Any
 
 from neo4j import GraphDatabase
+from neo4j.time import Date, DateTime, Duration, Time
 
 from insurance_agent.config import get_settings
 
@@ -29,10 +30,26 @@ class Neo4jService:
         self.database = settings.neo4j_database
         self.corrector = CypherQueryCorrector(self._build_schema())
 
+    def _serialize_value(self, value: Any) -> Any:
+        if isinstance(value, (Date, DateTime, Time)):
+            return value.iso_format()
+        if isinstance(value, Duration):
+            return str(value)
+        if isinstance(value, list):
+            return [self._serialize_value(item) for item in value]
+        if isinstance(value, dict):
+            return {key: self._serialize_value(item) for key, item in value.items()}
+        if hasattr(value, "items") and not isinstance(value, dict):
+            try:
+                return {key: self._serialize_value(item) for key, item in value.items()}
+            except Exception:
+                return str(value)
+        return value
+
     def _run(self, cypher: str, parameters: dict[str, Any] | None = None) -> list[dict[str, Any]]:
         with self.driver.session(database=self.database) as session:
             result = session.run(cypher, parameters or {})
-            return [record.data() for record in result]
+            return [self._serialize_value(record.data()) for record in result]
 
     def _build_schema(self) -> list[Schema]:
         relationships = self._detect_relationships()

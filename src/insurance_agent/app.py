@@ -20,6 +20,13 @@ graph = build_main_graph()
 WEB_DIR = Path(__file__).resolve().parents[2] / "web"
 
 
+def _resolve_response_answer(state: dict) -> str:
+    final_answer = (state.get("final_answer") or "").strip()
+    if final_answer:
+        return final_answer
+    return (state.get("answer") or "").strip()
+
+
 def _persist_upload(upload: UploadFile | None) -> str | None:
     if upload is None:
         return None
@@ -84,18 +91,19 @@ def chat(request: ChatRequest) -> ChatResponse:
             request.query,
         )
         raise HTTPException(status_code=500, detail=str(exc)) from exc
+    response_answer = _resolve_response_answer(state)
     logger.info(
         "chat request completed | session_id=%s | intent=%s | answer_length=%s | error=%s",
         request.session_id,
         state.get("intent", "unknown"),
-        len(state.get("final_answer", state.get("answer", ""))),
+        len(response_answer),
         state.get("error"),
     )
     return ChatResponse(
         session_id=request.session_id,
         rewritten_query=state.get("rewritten_query", request.query),
         intent=state.get("intent", "unknown"),
-        answer=state.get("final_answer", state.get("answer", "")),
+        answer=response_answer,
         hallucination_report=state.get("hallucination_report"),
         retrieval_context=state.get("retrieval_context"),
         error=state.get("error"),

@@ -46,6 +46,44 @@ def chunk_text(text: str, chunk_size: int = 2000) -> list[str]:
     return [normalized[index:index + chunk_size] for index in range(0, len(normalized), chunk_size)]
 
 
+def should_apply_numeric_check(query: str) -> bool:
+    normalized = (query or "").lower()
+    descriptive_keywords = [
+        "核心保障",
+        "保障责任",
+        "保障内容",
+        "保障范围",
+        "产品说明",
+        "免责条款",
+        "条款",
+        "faq",
+        "理赔流程",
+        "介绍",
+    ]
+    if any(keyword in normalized for keyword in descriptive_keywords):
+        return False
+
+    numeric_keywords = [
+        "保费",
+        "余额",
+        "金额",
+        "多少钱",
+        "几元",
+        "几万",
+        "赔付",
+        "赔偿",
+        "报销",
+        "比例",
+        "到期",
+        "日期",
+        "时间",
+        "几号",
+        "多久",
+        "何时",
+    ]
+    return any(keyword in normalized for keyword in numeric_keywords)
+
+
 def format_recent_history(history: list[dict[str, str]] | None, max_turns: int = 3) -> str:
     if not history:
         return ""
@@ -181,9 +219,13 @@ def ask_for_missing_information(state: AgentState) -> AgentState:
             MISSING_INFO_PROMPT.format(query=state["rewritten_query"], schema=state["schema_text"])
         )
     )
-    state["missing_information"] = payload["missing_information"]
-    state["answer"] = payload["follow_up"]
-    state["retrieval_context"] = payload["follow_up"]
+    missing_information = payload.get("missing_information", [])
+    follow_up = (payload.get("follow_up") or "").strip()
+    if not follow_up:
+        follow_up = f"需要补充：{', '.join(missing_information)}" if missing_information else "需要补充更多信息。"
+    state["missing_information"] = missing_information
+    state["answer"] = follow_up
+    state["retrieval_context"] = follow_up
     logger.info(
         "node=need_more_info end | missing_information=%s",
         state["missing_information"],
@@ -280,7 +322,18 @@ def hallucination_check(state: AgentState) -> AgentState:
     answer_entities = extract_json(deepseek.invoke(ENTITY_EXTRACTION_PROMPT.format(text=state["answer"])))["entities"]
     context_entities = extract_json(deepseek.invoke(ENTITY_EXTRACTION_PROMPT.format(text=context)))["entities"]
     entity_score, matched_entities, missing_entities = entity_hit_rate(answer_entities, context_entities)
-    numeric_report = numeric_consistency(state["rewritten_query"], context, state["answer"])
+    if should_apply_numeric_check(state["rewritten_query"]):
+        numeric_report = numeric_consistency(state["rewritten_query"], context, state["answer"])
+    else:
+        numeric_report = {
+            "passed": True,
+            "query_numbers": [],
+            "context_numbers": [],
+            "answer_numbers": [],
+            "unsupported_numbers": [],
+            "query_context_gap": [],
+            "mode": "skipped",
+        }
 
     checks: dict[str, Any] = {
         "vector_similarity": {

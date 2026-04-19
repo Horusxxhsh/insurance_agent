@@ -8,6 +8,7 @@ NUMBER_PATTERN = re.compile(r"\d+(?:\.\d+)?")
 NUMBER_WITH_UNIT_PATTERN = re.compile(
     r"\d+(?:\.\d+)?\s*(?:万亿元|亿元|万元|元|年|个月|月|天|次|%|％|人)"
 )
+DATE_PATTERN = re.compile(r"(\d{4})[-/年](\d{1,2})[-/月](\d{1,2})日?")
 
 
 def extract_numbers(text: str) -> list[str]:
@@ -23,6 +24,13 @@ def strip_number_unit(value: str) -> str:
     return match.group(0) if match else ""
 
 
+def extract_dates(text: str) -> list[str]:
+    normalized_dates: list[str] = []
+    for year, month, day in DATE_PATTERN.findall(text or ""):
+        normalized_dates.append(f"{int(year):04d}-{int(month):02d}-{int(day):02d}")
+    return normalized_dates
+
+
 def jaccard_similarity(items_a: list[str], items_b: list[str]) -> float:
     set_a = {item.strip().lower() for item in items_a if item.strip()}
     set_b = {item.strip().lower() for item in items_b if item.strip()}
@@ -34,6 +42,21 @@ def jaccard_similarity(items_a: list[str], items_b: list[str]) -> float:
 
 
 def numeric_consistency(query_text: str, context_text: str, answer_text: str) -> dict:
+    query_dates = Counter(extract_dates(query_text))
+    context_dates = Counter(extract_dates(context_text))
+    answer_dates = Counter(extract_dates(answer_text))
+    if answer_dates:
+        unsupported_dates = sorted((answer_dates - context_dates).elements())
+        return {
+            "passed": not unsupported_dates,
+            "query_numbers": list(query_dates.elements()),
+            "context_numbers": list(context_dates.elements()),
+            "answer_numbers": list(answer_dates.elements()),
+            "unsupported_numbers": unsupported_dates,
+            "query_context_gap": sorted((query_dates - context_dates).elements()),
+            "mode": "date",
+        }
+
     query_number_units = Counter(extract_number_units(query_text))
     context_number_units = Counter(extract_number_units(context_text))
     answer_number_units = Counter(extract_number_units(answer_text))
