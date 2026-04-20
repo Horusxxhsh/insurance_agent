@@ -1,0 +1,4 @@
+﻿company_id:ID(Company-ID),name,short_name,license_no,service_hotline,founded_year:int,company_type,:LABEL
+COMP001,安泰保险,ATBX,LIC-AT-001,95501,2003,保险集团,InsuranceCompany
+COMP002,华宁保险,HNBX,LIC-HN-002,95502,2008,综合保险,InsuranceCompany
+COMP003,远航保险,YHBX,LIC-YH-003,95503,2012,寿险与健康险,InsuranceCompany
